@@ -61,6 +61,37 @@ BEGIN
             SET MESSAGE_TEXT = 'Phase 4 failed: RFM scoring contains invalid values';
     END IF;
 
+    -- Directionality: score 5 must be better than score 1.
+    IF (
+        SELECT AVG(CASE WHEN recency_score = 5 THEN recency_days END)
+             > AVG(CASE WHEN recency_score = 1 THEN recency_days END)
+        FROM v_customer_rfm
+        WHERE frequency_orders > 0
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Phase 4 failed: Recency score direction is inverted';
+    END IF;
+
+    IF (
+        SELECT AVG(CASE WHEN frequency_score = 5 THEN frequency_orders END)
+             < AVG(CASE WHEN frequency_score = 1 THEN frequency_orders END)
+        FROM v_customer_rfm
+        WHERE frequency_orders > 0
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Phase 4 failed: Frequency score direction is inverted';
+    END IF;
+
+    IF (
+        SELECT AVG(CASE WHEN monetary_score = 5 THEN monetary_value END)
+             < AVG(CASE WHEN monetary_score = 1 THEN monetary_value END)
+        FROM v_customer_rfm
+        WHERE frequency_orders > 0
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Phase 4 failed: Monetary score direction is inverted';
+    END IF;
+
     -- Segment labels must belong to the documented set.
     SELECT COUNT(*) INTO issue_count
     FROM v_customer_rfm
