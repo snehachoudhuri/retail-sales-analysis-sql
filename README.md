@@ -2,7 +2,7 @@
 
 RetailIQ is an evolving portfolio project that uses **MySQL 8.0** and **Python** to model retail transactions and build a reproducible foundation for business reporting, customer intelligence, inventory analysis, data quality, and query-performance engineering.
 
-> **Project status:** In progress. The original Retail Sales Analysis schema and query examples are preserved. New engineering modules are added incrementally. SQL validation runs in an isolated MySQL 8.0 environment through GitHub Actions; this does not modify a developer's local database.
+> **Project status:** Phase 1 and Phase 2 are implemented and pass automated MySQL 8.0 validation in GitHub Actions. Advanced analytics and reporting modules remain on the roadmap.
 
 [![MySQL 8.0 validation](https://github.com/snehachoudhuri/retail-sales-analysis-sql/actions/workflows/mysql-ci.yml/badge.svg)](https://github.com/snehachoudhuri/retail-sales-analysis-sql/actions/workflows/mysql-ci.yml)
 
@@ -19,29 +19,36 @@ RetailIQ is designed to answer practical questions that retail teams face:
 ## Technology
 
 - **Database:** MySQL 8.0.16+
-- **SQL:** DDL, DML, joins, aggregation, constraints, views, subqueries; advanced analytics modules planned
-- **CI validation:** GitHub Actions with an isolated MySQL 8.0 service
-- **Data generation:** Python (planned)
-- **Visual reporting:** Power BI (planned for a later phase)
+- **SQL:** DDL, DML, joins, aggregation, constraints, views, subqueries
+- **Data generation:** Python 3.11+ with MySQL Connector/Python
+- **Automated validation:** GitHub Actions with an isolated MySQL 8.0 service
+- **Visual reporting:** Power BI planned for a later phase
 
 ## Current data model
 
-The initial schema contains four related tables:
+The original relational model contains four core tables:
 
 | Table | Purpose |
 |---|---|
 | `customers` | Customer name, city, and signup date |
 | `products` | Product name, category, and listed price |
-| `orders` | Customer, order date, and order status |
-| `order_items` | Products, quantities, and transaction unit prices per order |
+| `orders` | Customer, store, order date, and order status |
+| `order_items` | Products, quantities, transaction unit prices, unit costs, and discounts |
 
-Relationships:
+The Phase 2 extension adds:
 
-- One customer can place many orders.
-- One order can contain many order items.
-- One product can appear in many order items.
+| Table | Purpose |
+|---|---|
+| `stores` | Physical store locations and online sales channel |
+| `suppliers` | Supplier details and lead times |
+| `product_suppliers` | Product sourcing relationships and indicative costs |
+| `inventory` | Current stock and reorder thresholds by store/product |
+| `inventory_movements` | Opening balances and sales movements used to reconcile stock |
+| `payments` | Payment amount, method, status, and transaction reference |
+| `sales_returns` | Return events and reasons |
+| `sales_return_items` | Returned quantities and refund amounts by order line |
 
-The starter dataset is intentionally small and useful for checking query logic. It is not presented as production-scale data.
+Relationships include one customer to many orders, one store to many orders, many-to-many product/supplier sourcing, store/product inventory balances, and order-linked payments and returns.
 
 ## Repository layout
 
@@ -50,34 +57,36 @@ retail-sales-analysis-sql/
 ├── 01_schema_and_data.sql
 ├── 02_analysis_queries.sql
 ├── 03_data_integrity_and_indexes.sql
+├── 04_enterprise_schema.sql
+├── requirements.txt
+├── scripts/
+│   ├── __init__.py
+│   └── generate_data.py
 ├── tests/
-│   └── phase_1_validation.sql
+│   ├── phase_1_validation.sql
+│   ├── phase_2_validation.sql
+│   └── test_data_generator.py
 ├── .github/
 │   └── workflows/
 │       └── mysql-ci.yml
 └── README.md
 ```
 
-## Implemented in the repository
+## Implemented capabilities
 
-### 1. Relational schema and sample data
+### 1. Relational schema and starter sales analysis
 
-- Creates the `retail_sales` database.
-- Defines customers, products, orders, and order_items.
-- Uses primary keys and foreign keys to model relationships.
-- Inserts a small sample dataset.
+The initial SQL scripts create and populate the database, define primary and foreign keys, and demonstrate:
 
-### 2. Starter sales analysis
+- Filtering and sorting with `WHERE` and `ORDER BY`.
+- Combining related records with `INNER JOIN`.
+- Order values and non-cancelled revenue with aggregate functions.
+- Product/category summaries with `GROUP BY`.
+- Repeat-customer analysis with `HAVING`.
+- Above-average customer spend with a subquery.
+- A reusable order-level sales summary view.
 
-- Filters and sorts customer and product records.
-- Joins orders to customers and order items to products.
-- Calculates order values and non-cancelled sales totals.
-- Summarises revenue by product category.
-- Identifies repeat purchasers.
-- Uses a subquery to compare customer spend with average spend.
-- Creates an order-level sales summary view.
-
-### 3. Phase 1: Data integrity and indexing
+### 2. Data integrity and indexing
 
 `03_data_integrity_and_indexes.sql`:
 
@@ -86,70 +95,99 @@ retail-sales-analysis-sql/
 - Adds selected indexes only when they do not already exist.
 - Displays the resulting constraints and indexes for inspection.
 
-The script uses metadata checks so constraint and index creation steps can be re-run without duplicate-name errors. It requires MySQL 8.0.16+ for enforced CHECK constraints.
+It requires MySQL 8.0.16+ for enforced CHECK constraints.
 
-### 4. Automated MySQL validation
+### 3. Enterprise retail model and synthetic dataset
 
-The GitHub Actions workflow starts a temporary MySQL 8.0 service, creates the starter schema, runs the analysis script, applies Phase 1 constraints/indexes, and executes validation assertions.
+`04_enterprise_schema.sql` additively extends the original database with stores, suppliers, product sourcing, inventory, inventory movements, payments, and sales returns. It also adds store attribution to orders and historical unit cost/discount values to order items.
 
-The validation script checks:
+`scripts/generate_data.py` creates a deterministic synthetic dataset from a fixed seed. It preserves the six starter customers/products and eight starter orders, then expands the data to these verified CI totals:
 
-- Invalid or missing order statuses.
-- Negative or missing product prices.
-- Invalid order-item quantities and prices.
-- Presence of all four expected CHECK constraints.
-- Presence of all four expected indexes.
-- Presence of the `order_sales_summary` view.
-- Expected starter row counts.
+| Entity | Rows validated |
+|---|---:|
+| Customers | 1,000 |
+| Products | 150 |
+| Orders | 10,000 |
+| Order items | 25,047 |
+| Stores | 5 |
+| Suppliers | 20 |
+| Product/supplier links | 281 |
+| Store/product inventory balances | 750 |
+| Inventory movements | 23,938 |
+| Payments | 10,000 |
+| Sales returns | 632 |
+| Sales return items | 632 |
 
-A failed assertion returns a SQL error and fails the workflow. This provides repeatable remote validation without requiring a developer to run the scripts in MySQL Workbench. The CI database is isolated and temporary; it does not connect to or change anyone's local database.
+The generator uses stable IDs and repeat-safe insert/upsert operations. Inventory is reconciled from opening stock and non-cancelled sales movements, so each store/product's movement balance equals its current on-hand quantity.
 
+All generated records are synthetic and intended for portfolio analysis; they do not represent a real retailer or real customers.
 
-### 5. Phase 2: Enterprise retail model and synthetic data
+### 4. Automated testing with GitHub Actions
 
-`04_enterprise_schema.sql` expands the starter database additively with:
+The workflow at `.github/workflows/mysql-ci.yml` provisions an isolated MySQL 8.0 service and runs the project from a clean database:
 
-- Five store locations and physical/online channels.
-- Suppliers and product-to-supplier sourcing relationships.
-- Store-level inventory and auditable inventory movements.
-- Order payments with payment methods and statuses.
-- Sales returns and returned order-line details.
-- Store attribution on orders, plus historical unit cost and discount amounts on order items.
+1. Create the starter schema and load sample data.
+2. Run the original sales analysis and create its reporting view.
+3. Apply Phase 1 constraints and indexes.
+4. Run Phase 1 SQL assertions.
+5. Expand the database with the Phase 2 schema.
+6. Run Python unit tests for deterministic data-generation helpers.
+7. Generate the synthetic retail dataset.
+8. Validate table volumes, relationships, payment/order consistency, return quantities, and inventory reconciliation.
 
-`scripts/generate_data.py` generates a deterministic synthetic dataset using a fixed seed. It retains the original starter rows and expands the database to at least 1,000 customers, 150 products, and 10,000 orders, with related order items, payments, returns, suppliers, and inventory movements. It uses stable IDs and upsert/ignore semantics so reruns do not duplicate the generated rows.
-
-The inventory model reconciles each store/product's current quantity to its opening and sale movements. The Python generator can run locally with the environment variables described in the script or automatically in CI.
+**Latest verified result:** GitHub Actions completed successfully for the Phase 2 pipeline. The CI database is temporary and isolated; it does not connect to or modify a developer's local MySQL installation.
 
 ## Run locally (optional)
 
-Prerequisites: MySQL Server 8.0.16+ and a MySQL client such as MySQL Workbench.
+Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL account.
 
 1. Clone or download this repository.
-2. Connect to your local MySQL Server.
-3. Run `01_schema_and_data.sql` to create and populate the starter database.
-4. Run `02_analysis_queries.sql` to execute the starter sales analysis.
-5. Run `03_data_integrity_and_indexes.sql` to add the Phase 1 constraints and indexes.
-6. Run `tests/phase_1_validation.sql` and review the results.
+2. Create and populate the starter database by running `01_schema_and_data.sql`.
+3. Run `02_analysis_queries.sql`, then `03_data_integrity_and_indexes.sql`.
+4. Run `tests/phase_1_validation.sql`.
+5. Run `04_enterprise_schema.sql`.
+6. Install the Python dependency:
+
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
+
+7. Set the connection environment variables and generate the expanded dataset:
+
+   **PowerShell example**
+   ```powershell
+   $env:MYSQL_HOST = "127.0.0.1"
+   $env:MYSQL_PORT = "3306"
+   $env:MYSQL_USER = "root"
+   $env:MYSQL_PASSWORD = "YOUR_LOCAL_MYSQL_PASSWORD"
+   $env:MYSQL_DATABASE = "retail_sales"
+   python scripts/generate_data.py
+   ```
+
+8. Run `tests/phase_2_validation.sql` to verify the expanded dataset.
 
 **Important:** `01_schema_and_data.sql` contains `DROP TABLE IF EXISTS` statements. Re-running it recreates the four starter tables and deletes their current contents. Run it only when you intend to reset the starter dataset.
 
 ## Engineering principles
 
-- Keep schema setup, analysis queries, and validation scripts separate.
+- Keep schema setup, analysis queries, data generation, and validation scripts separate.
 - Prefer database constraints for rules that the database should enforce.
 - Verify existing data before adding constraints.
 - Add indexes based on query patterns and measured execution plans, not by indexing every column.
-- Keep sample data clearly labelled as synthetic or illustrative.
+- Use deterministic synthetic data so results are reproducible.
 - Document implementation and testing status honestly.
 
 ## Roadmap
 
 - [x] Starter relational schema and sample dataset
 - [x] Starter sales-analysis queries
-- [x] Phase 1 SQL and validation scripts added
-- [x] Automated MySQL 8.0 validation workflow added
-- [ ] Confirm first GitHub Actions run passes
-- [x] Additive enterprise schema for stores, suppliers, inventory, payments, and returns\n- [x] Deterministic Python generator for 1,000 customers, 150 products, and 10,000 orders\n- [x] Unit and database assertions for the expanded dataset\n- [ ] Confirm Phase 2 GitHub Actions run passes\n- [ ] Add staging/cleaning workflow for external-style raw data
+- [x] Phase 1 data integrity constraints and selected indexes
+- [x] Phase 1 automated SQL validation
+- [x] Phase 2 enterprise schema for stores, suppliers, inventory, payments, and returns
+- [x] Deterministic Python generator for 1,000 customers, 150 products, and 10,000 orders
+- [x] Python unit tests and Phase 2 database assertions
+- [x] Automated MySQL 8.0 CI pipeline passing
+- [ ] Staging and cleaning workflow for external-style raw data
 - [ ] Advanced sales analytics using CTEs and window functions
 - [ ] Customer RFM segmentation and retention analysis
 - [ ] Inventory and return analytics
@@ -160,7 +198,7 @@ Prerequisites: MySQL Server 8.0.16+ and a MySQL client such as MySQL Workbench.
 
 ## Limitations
 
-This is a portfolio and learning project using sample data. It is not connected to a live retailer, payment provider, or inventory system. Future modules will be marked as implemented only after their scripts and validation steps are available and tested.
+This is a portfolio and learning project using synthetic/sample data. It is not connected to a live retailer, payment provider, or inventory system. The payment model currently stores one payment record per order; multiple captures and partial payment events are future extensions.
 
 ## Author
 
