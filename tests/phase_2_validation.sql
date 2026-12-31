@@ -61,6 +61,27 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phase 2 failed: expected twenty suppliers';
     END IF;
 
+    SELECT COUNT(*) INTO row_count FROM inventory;
+    IF row_count <> 750 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phase 2 failed: expected 750 store/product inventory balances';
+    END IF;
+
+    SELECT COUNT(DISTINCT product_id) INTO row_count FROM product_suppliers;
+    IF row_count <> 150 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phase 2 failed: every product must have supplier coverage';
+    END IF;
+
+    SELECT COUNT(*) INTO issue_count
+    FROM (
+        SELECT product_id
+        FROM product_suppliers
+        GROUP BY product_id
+        HAVING SUM(is_primary) <> 1
+    ) AS products_with_invalid_primary_supplier;
+    IF issue_count > 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phase 2 failed: each product must have exactly one primary supplier';
+    END IF;
+
     SELECT COUNT(*) INTO row_count FROM payments;
     IF row_count <> (SELECT COUNT(*) FROM orders) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phase 2 failed: every order must have one payment record';
@@ -117,6 +138,19 @@ BEGIN
     WHERE sri.quantity > oi.quantity;
     IF issue_count > 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phase 2 failed: returned quantity exceeds purchased quantity';
+    END IF;
+
+    SELECT COUNT(*) INTO issue_count
+    FROM sales_returns sr
+    JOIN orders o ON o.order_id = sr.order_id
+    WHERE o.status <> 'Delivered';
+    IF issue_count > 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phase 2 failed: returns must reference delivered orders';
+    END IF;
+
+    SELECT COUNT(*) INTO row_count FROM sales_returns;
+    IF row_count = 0 OR row_count <> (SELECT COUNT(*) FROM sales_return_items) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phase 2 failed: each return must have one return line';
     END IF;
 
     SELECT COUNT(*) INTO issue_count
