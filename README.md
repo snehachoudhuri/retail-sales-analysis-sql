@@ -2,7 +2,9 @@
 
 RetailIQ is an evolving portfolio project that uses **MySQL 8.0** and **Python** to model retail transactions and build a reproducible foundation for business reporting, customer intelligence, inventory analysis, data quality, and query-performance engineering.
 
-> **Project status:** In progress. The original Retail Sales Analysis schema and query examples are preserved. Engineering modules are being added incrementally. A script being present in this repository does not mean it has already been executed against a local database; execution and validation status will be recorded separately.
+> **Project status:** In progress. The original Retail Sales Analysis schema and query examples are preserved. New engineering modules are added incrementally. SQL validation runs in an isolated MySQL 8.0 environment through GitHub Actions; this does not modify a developer's local database.
+
+[![MySQL 8.0 validation](https://github.com/snehachoudhuri/retail-sales-analysis-sql/actions/workflows/mysql-ci.yml/badge.svg)](https://github.com/snehachoudhuri/retail-sales-analysis-sql/actions/workflows/mysql-ci.yml)
 
 ## Project goals
 
@@ -18,6 +20,7 @@ RetailIQ is designed to answer practical questions that retail teams face:
 
 - **Database:** MySQL 8.0.16+
 - **SQL:** DDL, DML, joins, aggregation, constraints, views, subqueries; advanced analytics modules planned
+- **CI validation:** GitHub Actions with an isolated MySQL 8.0 service
 - **Data generation:** Python (planned)
 - **Visual reporting:** Power BI (planned for a later phase)
 
@@ -49,6 +52,9 @@ retail-sales-analysis-sql/
 ├── 03_data_integrity_and_indexes.sql
 ├── tests/
 │   └── phase_1_validation.sql
+├── .github/
+│   └── workflows/
+│       └── mysql-ci.yml
 └── README.md
 ```
 
@@ -71,22 +77,34 @@ retail-sales-analysis-sql/
 - Uses a subquery to compare customer spend with average spend.
 - Creates an order-level sales summary view.
 
-### 3. Phase 1 scripts: data integrity and indexing
+### 3. Phase 1: Data integrity and indexing
 
-`03_data_integrity_and_indexes.sql` is designed to:
+`03_data_integrity_and_indexes.sql`:
 
-- Diagnose invalid or missing values before adding constraints.
-- Add CHECK constraints for allowed order statuses, non-negative product prices, positive item quantities, and non-negative transaction prices.
-- Add selected indexes only when they do not already exist.
-- Display the resulting constraints and indexes for inspection.
+- Diagnoses invalid or missing values before adding constraints.
+- Adds CHECK constraints for valid order statuses, non-negative product prices, positive item quantities, and non-negative transaction prices.
+- Adds selected indexes only when they do not already exist.
+- Displays the resulting constraints and indexes for inspection.
 
-The script uses metadata checks so the constraint and index creation steps can be re-run without duplicate-name errors. It requires MySQL 8.0.16+ for enforced CHECK constraints.
+The script uses metadata checks so constraint and index creation steps can be re-run without duplicate-name errors. It requires MySQL 8.0.16+ for enforced CHECK constraints.
 
-`tests/phase_1_validation.sql` provides read-only validation queries for data-quality issues, expected CHECK constraints, and expected indexes.
+### 4. Automated MySQL validation
 
-**Execution status:** These Phase 1 scripts have been added to the repository but have not yet been executed against the local MySQL database. Run them locally and review the validation output before marking this phase as verified.
+The GitHub Actions workflow starts a temporary MySQL 8.0 service, creates the starter schema, runs the analysis script, applies Phase 1 constraints/indexes, and executes validation assertions.
 
-## Run locally
+The validation script checks:
+
+- Invalid or missing order statuses.
+- Negative or missing product prices.
+- Invalid order-item quantities and prices.
+- Presence of all four expected CHECK constraints.
+- Presence of all four expected indexes.
+- Presence of the `order_sales_summary` view.
+- Expected starter row counts.
+
+A failed assertion returns a SQL error and fails the workflow. This provides repeatable remote validation without requiring a developer to run the scripts in MySQL Workbench. The CI database is isolated and temporary; it does not connect to or change anyone's local database.
+
+## Run locally (optional)
 
 Prerequisites: MySQL Server 8.0.16+ and a MySQL client such as MySQL Workbench.
 
@@ -112,8 +130,9 @@ Prerequisites: MySQL Server 8.0.16+ and a MySQL client such as MySQL Workbench.
 
 - [x] Starter relational schema and sample dataset
 - [x] Starter sales-analysis queries
-- [x] Phase 1 SQL and validation scripts added to the repository
-- [ ] Phase 1 scripts executed and validated locally
+- [x] Phase 1 SQL and validation scripts added
+- [x] Automated MySQL 8.0 validation workflow added
+- [ ] Confirm first GitHub Actions run passes
 - [ ] Reproducible larger synthetic dataset and staging workflow
 - [ ] Advanced sales analytics using CTEs and window functions
 - [ ] Customer RFM segmentation and retention analysis
