@@ -171,7 +171,7 @@ def generate_dataset(connection, seed: int = SEED) -> dict:
 
     products = [
         make_product_row(product_id, rng)
-        for product_id in range(107, 101 + TARGET_PRODUCTS + 1)
+        for product_id in range(107, 101 + TARGET_PRODUCTS)
     ]
     insert_many(
         cursor,
