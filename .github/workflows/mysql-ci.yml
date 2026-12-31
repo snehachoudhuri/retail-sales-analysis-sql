@@ -1,0 +1,59 @@
+name: MySQL 8.0 validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-mysql:
+    name: Build schema and validate SQL
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: retailiq_ci_root
+          MYSQL_DATABASE: retail_sales
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pretailiq_ci_root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show MySQL version
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot -Nse "SELECT VERSION();"
+
+      - name: Create schema and load sample data
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot < 01_schema_and_data.sql
+
+      - name: Run sales analysis and create reporting view
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot < 02_analysis_queries.sql
+
+      - name: Apply data integrity rules and indexes
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot < 03_data_integrity_and_indexes.sql
+
+      - name: Run automated validation assertions
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot < tests/phase_1_validation.sql
