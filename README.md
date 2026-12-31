@@ -2,7 +2,7 @@
 
 RetailIQ is an evolving portfolio project that uses **MySQL 8.0** and **Python** to model retail transactions and develop analytical capabilities for sales performance, customer value, inventory, returns, data quality, and query engineering.
 
-> **Project status:** Phases 1–2 pass automated MySQL 8.0 validation. Phase 3 advanced analytical views and assertions are now included in the CI pipeline.
+> **Project status:** Phases 1–2 pass automated MySQL 8.0 validation. Phases 3–4 add advanced sales analytics, RFM segmentation, cohort retention, and customer inactivity analysis; these modules are validated in an isolated MySQL 8.0 CI environment.
 
 [![MySQL 8.0 validation](https://github.com/snehachoudhuri/retail-sales-analysis-sql/actions/workflows/mysql-ci.yml/badge.svg)](https://github.com/snehachoudhuri/retail-sales-analysis-sql/actions/workflows/mysql-ci.yml)
 
@@ -81,6 +81,7 @@ retail-sales-analysis-sql/
 ├── 03_data_integrity_and_indexes.sql
 ├── 04_enterprise_schema.sql
 ├── 05_advanced_sales_analytics.sql
+├── 06_customer_intelligence.sql
 ├── requirements.txt
 ├── scripts/
 │   ├── __init__.py
@@ -89,6 +90,7 @@ retail-sales-analysis-sql/
 │   ├── phase_1_validation.sql
 │   ├── phase_2_validation.sql
 │   ├── phase_3_validation.sql
+│   └── phase_4_validation.sql
 │   └── test_data_generator.py
 └── .github/
     └── workflows/
@@ -161,6 +163,29 @@ Phase 3 assertions check view existence, row coverage, monthly revenue reconcili
 
 The CI database is temporary and isolated. It does not connect to or modify a developer's local MySQL installation.
 
+
+### 5. Customer intelligence and retention
+
+`06_customer_intelligence.sql` adds five reusable views:
+
+| View | Purpose |
+|---|---|
+| `v_customer_rfm` | Recency, Frequency, Monetary quintile scores and customer segments |
+| `v_rfm_segment_summary` | Segment population, customer share, average activity, and historical revenue |
+| `v_customer_cohort_retention` | Monthly acquisition cohorts and retained-customer percentages |
+| `v_customer_purchase_intervals` | Days between successive non-cancelled purchases |
+| `v_customer_inactivity_risk` | Explainable rule-based inactivity bands and reasons |
+
+**RFM method:** Recency is days since the latest eligible purchase; Frequency is the count of non-cancelled orders; Monetary is historical net sales after line discounts. Each measure is assigned a 1–5 quintile score, with 5 representing the strongest result (for Recency, fewer days is better). Customer labels include Champions, Loyal Customers, New Customers, Potential Loyalists, At Risk, Hibernating, Promising, Needs Attention, and Never Purchased.
+
+**Reproducibility:** The RFM as-of date is one day after the latest non-cancelled order in the dataset. This makes the synthetic analysis stable across CI runs and avoids silently changing scores with the machine's clock.
+
+**Cohort method:** A customer's cohort is the month of their first non-cancelled order. Retention is the percentage of that cohort with at least one non-cancelled order in each subsequent calendar month. Month index 0 is the acquisition month and should equal 100%.
+
+**Inactivity risk limitation:** The High/Medium/Low bands are transparent business rules based on days since last purchase and prior order count. They are not a statistical churn prediction model and should not be interpreted as a probability of churn.
+
+`tests/phase_4_validation.sql` checks RFM score ranges and customer coverage, known segment labels, cohort month-zero baselines, retention bounds, repeat-purchase interval counts, inactivity-risk coverage, and segment-summary reconciliation.
+
 ## Run locally (optional)
 
 Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL account.
@@ -173,6 +198,7 @@ Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL a
 6. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE`, then run `python scripts/generate_data.py`.
 7. Run `tests/phase_2_validation.sql`.
 8. Run `05_advanced_sales_analytics.sql`, then `tests/phase_3_validation.sql`.
+9. Run `06_customer_intelligence.sql`, then `tests/phase_4_validation.sql`.
 
 **Important:** `01_schema_and_data.sql` contains `DROP TABLE IF EXISTS` statements. Re-running it recreates the four starter tables and deletes their current contents. Run it only when you intend to reset the starter dataset.
 
@@ -192,8 +218,9 @@ Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL a
 - [x] Phase 1 data integrity constraints, indexes, and validation
 - [x] Phase 2 enterprise schema and synthetic dataset
 - [x] Repeatable Python data generation and MySQL CI
-- [x] Phase 3 analytical views, CTEs, and window-function queries added
-- [ ] Confirm Phase 3 GitHub Actions run passes
+- [x] Phase 3 analytical views, CTEs, and window-function queries validated in CI
+- [x] Phase 4 RFM segmentation, cohort retention, and inactivity-risk views added
+- [ ] Confirm Phase 4 GitHub Actions run passes
 - [ ] Raw-data staging and cleaning workflow
 - [ ] RFM customer segmentation and cohort retention analysis
 - [ ] Deeper inventory replenishment and supplier analytics
