@@ -99,3 +99,13 @@ jobs:
         env:
           MYSQL_PWD: retailiq_ci_root
         run: mysql --protocol=TCP -h 127.0.0.1 -uroot < tests/phase_2_validation.sql
+
+      - name: Build reusable Phase 3 analytical views and execute queries
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot < 05_advanced_sales_analytics.sql
+
+      - name: Validate Phase 3 analytical outputs
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot < tests/phase_3_validation.sql
