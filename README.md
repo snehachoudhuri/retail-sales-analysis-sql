@@ -25,7 +25,7 @@ RetailIQ is being built to answer practical retail questions:
 - **SQL:** DDL, DML, joins, aggregation, constraints, views, CTEs, window functions
 - **Data generation:** Python 3.11+ with MySQL Connector/Python
 - **Automated validation:** GitHub Actions with an isolated MySQL 8.0 service
-- **Visual reporting:** Power BI planned for a later phase
+- **Business intelligence:** Power BI (dashboard source assets in `powerbi/`)
 
 ## Data model
 
@@ -186,6 +186,12 @@ The CI database is temporary and isolated. It does not connect to or modify a de
 
 `tests/phase_4_validation.sql` checks RFM score ranges, customer coverage, and score direction (score 5 must correspond to stronger Recency, Frequency, and Monetary values), known segment labels, cohort month-zero baselines, retention bounds, repeat-purchase interval counts, inactivity-risk coverage, and segment-summary reconciliation.
 
+### 6. Power BI dashboard source kit
+
+The `powerbi/` directory contains 15 Power Query M sources, a DAX measure library, a date-table definition, a visual theme, and a four-page report blueprint. See [Power BI setup and model instructions](powerbi/README.md).
+
+The interactive report canvas and final `.pbix` file still need to be assembled and saved in Power BI Desktop. The GitHub Actions database is temporary, so Power BI connects to a locally prepared `retail_sales` database.
+
 ## Run locally (optional)
 
 Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL account.
@@ -227,7 +233,8 @@ Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL a
 - [ ] Stored procedures and triggers with tests
 - [ ] Query-plan inspection and performance comparison
 - [ ] Business insights report and ER diagram
-- [ ] Power BI dashboard
+- [x] Prepare Power BI query, DAX, date model, theme, and report-spec assets
+- [ ] Assemble and save the interactive Power BI dashboard (.pbix)
 
 ## Author
 

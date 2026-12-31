@@ -1,0 +1,13 @@
+{
+  "name": "RetailIQ | Midnight Teal",
+  "dataColors": ["#18A999", "#FF9F1C", "#4263EB", "#E76F51", "#8E7DBE", "#4D908E", "#F4A261", "#577590"],
+  "background": "#F5F7FA",
+  "foreground": "#162235",
+  "tableAccent": "#18A999",
+  "good": "#168A65",
+  "neutral": "#E5A000",
+  "bad": "#D1495B",
+  "maximum": "#18A999",
+  "center": "#E7EDF3",
+  "minimum": "#4263EB"
+}

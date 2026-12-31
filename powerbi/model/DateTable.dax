@@ -1,0 +1,19 @@
+// Create as a calculated table; mark DimDate[Date] as the date column.
+DimDate =
+VAR SalesMin = MINX ( FactSales, FactSales[order_date] )
+VAR SalesMax = MAXX ( FactSales, FactSales[order_date] )
+VAR ReturnMax = MAXX ( FactReturns, FactReturns[return_date] )
+VAR FirstDate = DATE ( YEAR ( SalesMin ), 1, 1 )
+VAR LastDate = DATE ( YEAR ( MAX ( SalesMax, ReturnMax ) ), 12, 31 )
+RETURN
+ADDCOLUMNS (
+    CALENDAR ( FirstDate, LastDate ),
+    "Year", YEAR ( [Date] ),
+    "Quarter", "Q" & FORMAT ( [Date], "Q" ),
+    "Month Number", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM" ),
+    "Year Month", FORMAT ( [Date], "YYYY-MM" ),
+    "Month Start", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ),
+    "Day Name", FORMAT ( [Date], "DDD" )
+)
+// Sort Month by Month Number; Year Month by Month Start.
