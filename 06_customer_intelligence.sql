@@ -67,13 +67,13 @@ customer_recency AS (
 scored_purchasers AS (
     SELECT
         customer_id,
-        NTILE(5) OVER (
+        6 - NTILE(5) OVER (
             ORDER BY recency_days ASC, customer_id ASC
         ) AS recency_score,
-        NTILE(5) OVER (
+        6 - NTILE(5) OVER (
             ORDER BY frequency_orders DESC, customer_id ASC
         ) AS frequency_score,
-        NTILE(5) OVER (
+        6 - NTILE(5) OVER (
             ORDER BY monetary_value DESC, customer_id ASC
         ) AS monetary_score
     FROM customer_recency
