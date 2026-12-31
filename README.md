@@ -104,6 +104,22 @@ The validation script checks:
 
 A failed assertion returns a SQL error and fails the workflow. This provides repeatable remote validation without requiring a developer to run the scripts in MySQL Workbench. The CI database is isolated and temporary; it does not connect to or change anyone's local database.
 
+
+### 5. Phase 2: Enterprise retail model and synthetic data
+
+`04_enterprise_schema.sql` expands the starter database additively with:
+
+- Five store locations and physical/online channels.
+- Suppliers and product-to-supplier sourcing relationships.
+- Store-level inventory and auditable inventory movements.
+- Order payments with payment methods and statuses.
+- Sales returns and returned order-line details.
+- Store attribution on orders, plus historical unit cost and discount amounts on order items.
+
+`scripts/generate_data.py` generates a deterministic synthetic dataset using a fixed seed. It retains the original starter rows and expands the database to at least 1,000 customers, 150 products, and 10,000 orders, with related order items, payments, returns, suppliers, and inventory movements. It uses stable IDs and upsert/ignore semantics so reruns do not duplicate the generated rows.
+
+The inventory model reconciles each store/product's current quantity to its opening and sale movements. The Python generator can run locally with the environment variables described in the script or automatically in CI.
+
 ## Run locally (optional)
 
 Prerequisites: MySQL Server 8.0.16+ and a MySQL client such as MySQL Workbench.
@@ -133,7 +149,7 @@ Prerequisites: MySQL Server 8.0.16+ and a MySQL client such as MySQL Workbench.
 - [x] Phase 1 SQL and validation scripts added
 - [x] Automated MySQL 8.0 validation workflow added
 - [ ] Confirm first GitHub Actions run passes
-- [ ] Reproducible larger synthetic dataset and staging workflow
+- [x] Additive enterprise schema for stores, suppliers, inventory, payments, and returns\n- [x] Deterministic Python generator for 1,000 customers, 150 products, and 10,000 orders\n- [x] Unit and database assertions for the expanded dataset\n- [ ] Confirm Phase 2 GitHub Actions run passes\n- [ ] Add staging/cleaning workflow for external-style raw data
 - [ ] Advanced sales analytics using CTEs and window functions
 - [ ] Customer RFM segmentation and retention analysis
 - [ ] Inventory and return analytics
