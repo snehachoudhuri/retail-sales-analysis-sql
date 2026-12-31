@@ -61,7 +61,7 @@ BEGIN
         SELECT SUM(net_sales) AS line_revenue
         FROM v_order_line_profitability
         WHERE order_status <> 'Cancelled'
-    ) lines
+    ) line_totals
     WHERE ABS(COALESCE(monthly.view_revenue, 0)
             - COALESCE(lines.line_revenue, 0)) > 0.01;
 
