@@ -1,61 +1,27 @@
 # RetailIQ — Retail Business Intelligence & Analytics Platform
 
-RetailIQ is an evolving portfolio project that uses **MySQL 8.0** and **Python** to model retail transactions and develop analytical capabilities for sales performance, customer value, inventory, returns, data quality, and query engineering.
+I started this project as a small SQL-based sales analysis project. I wanted to take it further than just writing a few queries, so I've been building it into a retail analytics project using **MySQL, Python and Power BI**.
 
-> **Project status:** Phases 1–2 pass automated MySQL 8.0 validation. Phases 3–4 add advanced sales analytics, RFM segmentation, cohort retention, and customer inactivity analysis; these modules are validated in an isolated MySQL 8.0 CI environment.
+The idea is to work with a realistic retail dataset and see what useful things I can find from it — sales trends, product performance, customer behaviour, returns and inventory.
+
+All the data in this project is synthetic. It is made for analysis and does not belong to a real company or its customers.
 
 [![MySQL 8.0 validation](https://github.com/snehachoudhuri/retail-sales-analysis-sql/actions/workflows/mysql-ci.yml/badge.svg)](https://github.com/snehachoudhuri/retail-sales-analysis-sql/actions/workflows/mysql-ci.yml)
 
-## Business questions
+## What I'm using
 
-RetailIQ is being built to answer practical retail questions:
+- **MySQL 8.0** for the database, queries and analytical views
+- **Python** to generate a larger, repeatable dataset
+- **Power BI** for the dashboard (currently being put together)
+- **GitHub Actions** to run the SQL checks automatically
 
-- How are net revenue, discounts, and gross profit changing month over month?
-- Which products lead their categories, and what share of category revenue do they represent?
-- Which customers contribute the most historical spend and order frequency?
-- Which stores contribute the most revenue and gross profit?
-- Which categories have higher accepted return rates?
-- Which discount bands are associated with higher observed sales and profit?
-- How long do customers typically take between purchases?
-- Which payment methods have the highest paid transaction rate?
+## The dataset
 
-## Technology
+I started with four basic tables: `customers`, `products`, `orders` and `order_items`. I then expanded the database with stores, suppliers, inventory, payments and returns.
 
-- **Database:** MySQL 8.0.16+
-- **SQL:** DDL, DML, joins, aggregation, constraints, views, CTEs, window functions
-- **Data generation:** Python 3.11+ with MySQL Connector/Python
-- **Automated validation:** GitHub Actions with an isolated MySQL 8.0 service
-- **Business intelligence:** Power BI (dashboard source assets in `powerbi/`)
+The generated dataset has:
 
-## Data model
-
-The original relational model contains four core tables:
-
-| Table | Purpose |
-|---|---|
-| `customers` | Customer name, city, and signup date |
-| `products` | Product name, category, and listed price |
-| `orders` | Customer, store, order date, and order status |
-| `order_items` | Products, quantities, transaction unit prices, unit costs, and discounts |
-
-The enterprise extension adds:
-
-| Table | Purpose |
-|---|---|
-| `stores` | Physical store locations and online channel |
-| `suppliers` | Supplier details and lead times |
-| `product_suppliers` | Product sourcing and supplier costs |
-| `inventory` | Current stock and reorder thresholds by store/product |
-| `inventory_movements` | Opening balances and sales movements |
-| `payments` | Payment amount, method, status, and transaction reference |
-| `sales_returns` | Return events and reasons |
-| `sales_return_items` | Returned quantities and refund amounts by order line |
-
-## Verified synthetic dataset
-
-A fixed seed produces a reproducible dataset in an isolated MySQL CI environment.
-
-| Entity | Verified rows |
+| Data | Rows |
 |---|---:|
 | Customers | 1,000 |
 | Products | 150 |
@@ -63,179 +29,106 @@ A fixed seed produces a reproducible dataset in an isolated MySQL CI environment
 | Order items | 25,047 |
 | Stores | 5 |
 | Suppliers | 20 |
-| Product/supplier links | 281 |
-| Store/product inventory balances | 750 |
+| Product-supplier links | 281 |
+| Store/product inventory records | 750 |
 | Inventory movements | 23,938 |
 | Payments | 10,000 |
 | Sales returns | 632 |
-| Sales return items | 632 |
+| Return items | 632 |
 
-All records are synthetic and intended for portfolio analysis. They do not represent real customers or a live retailer.
+The Python generator uses a fixed seed, so it can recreate the same dataset. It is also designed to be run again without creating duplicate records.
 
-## Repository layout
+## What I've worked on so far
 
-```text
-retail-sales-analysis-sql/
-├── 01_schema_and_data.sql
-├── 02_analysis_queries.sql
-├── 03_data_integrity_and_indexes.sql
-├── 04_enterprise_schema.sql
-├── 05_advanced_sales_analytics.sql
-├── 06_customer_intelligence.sql
-├── requirements.txt
-├── scripts/
-│   ├── __init__.py
-│   └── generate_data.py
-├── tests/
-│   ├── phase_1_validation.sql
-│   ├── phase_2_validation.sql
-│   ├── phase_3_validation.sql
-│   └── phase_4_validation.sql
-│   └── test_data_generator.py
-└── .github/
-    └── workflows/
-        └── mysql-ci.yml
-```
+### 1. Basic database and sales queries
 
-## Implemented capabilities
+The first part covers the relational schema, primary and foreign keys, joins, filtering, grouping, aggregate functions and subqueries. I also added some starter sales-analysis queries.
 
-### 1. Relational schema and starter sales analysis
+Files: `01_schema_and_data.sql` and `02_analysis_queries.sql`.
 
-The initial scripts create and populate the database, define primary and foreign keys, and demonstrate:
+### 2. Data checks and indexes
 
-- Filtering and sorting with `WHERE` and `ORDER BY`.
-- Combining related records with `INNER JOIN`.
-- Order values and non-cancelled revenue with aggregate functions.
-- Product/category summaries with `GROUP BY`.
-- Repeat-customer analysis with `HAVING`.
-- Above-average customer spend with a subquery.
-- A reusable order-level sales summary view.
+I added database constraints for things like valid order statuses, non-negative prices and discounts, and positive quantities. There are also indexes for some of the columns used in reporting.
 
-### 2. Data integrity and indexing
+File: `03_data_integrity_and_indexes.sql`.
 
-`03_data_integrity_and_indexes.sql` diagnoses invalid or missing values, adds CHECK constraints for order status and financial/quantity rules, and adds selected indexes only when missing.
+### 3. A larger retail database
 
-### 3. Enterprise retail model and synthetic data
+I added tables for stores, suppliers, product sourcing, inventory, stock movements, payments and returns. The Python script fills these tables and expands the original data to 1,000 customers and 10,000 orders.
 
-`04_enterprise_schema.sql` additively adds stores, suppliers, product sourcing, inventory, inventory movements, payments, and returns. It adds store attribution to orders and historical unit costs/discounts to order items.
+Files: `04_enterprise_schema.sql` and `scripts/generate_data.py`.
 
-`scripts/generate_data.py` deterministically expands the starter dataset to 1,000 customers, 150 products, 10,000 orders, and related operational records. It uses stable identifiers and repeat-safe insert/upsert behaviour. Inventory is reconciled from opening stock and non-cancelled sale movements.
+### 4. Sales and product analytics
 
-### 4. Advanced SQL analytics
+This part has views for order-line profitability, monthly sales, product performance, customer value, store performance and returns by category.
 
-`05_advanced_sales_analytics.sql` creates six reusable analytical views:
+I also worked with CTEs and window functions, including `LAG()`, `DENSE_RANK()` and running totals. Some of the questions I explored were:
 
-| View | Purpose |
-|---|---|
-| `v_order_line_profitability` | Gross sales, discounts, net sales, cost, gross profit, and margin per order line |
-| `v_monthly_sales_performance` | Monthly revenue/profit, previous-month revenue, and month-over-month growth using `LAG()` |
-| `v_product_performance` | Product ranking within category using `DENSE_RANK()` and category revenue share using window aggregates |
-| `v_customer_value` | Historical customer spend, units, order count, average order value, and customer ranking |
-| `v_store_performance` | Store/channel revenue, orders, units, cost, and gross profit |
-| `v_return_category_metrics` | Accepted return units, refunds, and return rate by category |
+- How does revenue and profit change month by month?
+- Which products perform best in each category?
+- Which stores bring in the most revenue?
+- How much do discounts affect sales and profit?
+- Which categories have more accepted returns?
 
-The script also demonstrates:
+File: `05_advanced_sales_analytics.sql`.
 
-- Running cumulative revenue with `SUM() OVER`.
-- Three-month moving averages with a window frame.
-- Top products within each category.
-- Category profitability ranking.
-- Discount-band contribution analysis.
-- Days between successive customer purchases using `LAG()`.
-- Payment method mix and paid transaction rate.
+### 5. Customer analysis
 
-**Metric definitions:** Net sales are line gross sales less the stored line discount. Gross profit is net sales less extended unit cost. Cancelled orders are excluded from sales-performance views. Customer value is historical observed spend, not a predictive customer lifetime value model. Accepted return metrics include returns with status `Approved` or `Refunded`; rejected/requested returns remain in the source tables.
+I added RFM scoring to group customers based on how recently they purchased, how often they order and how much they have spent. There are also views for customer segments, monthly cohort retention, time between purchases and rule-based inactivity risk.
 
-### 5. Automated MySQL validation
+The RFM scores are designed so that **5 is the better score** for all three measures. The validation checks also test that direction, not just the score range.
 
-The GitHub Actions workflow provisions an isolated MySQL 8.0 service and:
+One thing worth mentioning: the inactivity-risk labels are based on simple business rules. They are not predictions from a trained machine learning model.
 
-1. Creates the starter schema and runs starter analysis.
-2. Applies Phase 1 integrity rules and assertions.
-3. Expands the enterprise schema.
-4. Runs Python unit tests and generates the synthetic dataset.
-5. Runs the generator a second time to check repeatability.
-6. Validates Phase 2 record volumes and relationships.
-7. Creates Phase 3 analytical views and executes the analytics query pack.
-8. Runs Phase 3 view and calculation assertions.
+File: `06_customer_intelligence.sql`.
 
-Phase 3 assertions check view existence, row coverage, monthly revenue reconciliation, customer/store coverage, category rankings, profit arithmetic, return-rate boundaries, and the availability of previous-month comparisons.
+### 6. Power BI dashboard
 
-The CI database is temporary and isolated. It does not connect to or modify a developer's local MySQL installation.
+I'm using Power BI to bring the analysis together. I've added the Power Query files, DAX measures, date-table definition, theme and a plan for four report pages:
 
+1. Executive Overview
+2. Product & Store Performance
+3. Customer Intelligence
+4. Returns & Inventory
 
-### 5. Customer intelligence and retention
+The actual interactive report still needs to be assembled and saved as a `.pbix` file in Power BI Desktop. The setup steps and model details are in [powerbi/README.md](powerbi/README.md).
 
-`06_customer_intelligence.sql` adds five reusable views:
+## Running the project
 
-| View | Purpose |
-|---|---|
-| `v_customer_rfm` | Recency, Frequency, Monetary quintile scores and customer segments |
-| `v_rfm_segment_summary` | Segment population, customer share, average activity, and historical revenue |
-| `v_customer_cohort_retention` | Monthly acquisition cohorts and retained-customer percentages |
-| `v_customer_purchase_intervals` | Days between successive non-cancelled purchases |
-| `v_customer_inactivity_risk` | Explainable rule-based inactivity bands and reasons |
+To set it up locally, you'll need MySQL Server 8.0.16+ and Python 3.11+.
 
-**RFM method:** Recency is days since the latest eligible purchase; Frequency is the count of non-cancelled orders; Monetary is historical net sales after line discounts. Each measure is assigned a 1–5 quintile score using the inverted `6 - NTILE(5)` bucket number, so 5 consistently represents the strongest result (for Recency, fewer days is better). Customer labels include Champions, Loyal Customers, New Customers, Potential Loyalists, At Risk, Hibernating, Promising, Needs Attention, and Never Purchased.
+For a fresh database, the general order is:
 
-**Reproducibility:** The RFM as-of date is one day after the latest non-cancelled order in the dataset. This makes the synthetic analysis stable across CI runs and avoids silently changing scores with the machine's clock.
-
-**Cohort method:** A customer's cohort is the month of their first non-cancelled order. Retention is the percentage of that cohort with at least one non-cancelled order in each subsequent calendar month. Month index 0 is the acquisition month and should equal 100%.
-
-**Inactivity risk limitation:** The High/Medium/Low bands are transparent business rules based on days since last purchase and prior order count. They are not a statistical churn prediction model and should not be interpreted as a probability of churn.
-
-`tests/phase_4_validation.sql` checks RFM score ranges, customer coverage, and score direction (score 5 must correspond to stronger Recency, Frequency, and Monetary values), known segment labels, cohort month-zero baselines, retention bounds, repeat-purchase interval counts, inactivity-risk coverage, and segment-summary reconciliation.
-
-### 6. Power BI dashboard source kit
-
-The `powerbi/` directory contains 16 Power Query M sources, a DAX measure library, a date-table definition, a visual theme, and a four-page report blueprint. See [Power BI setup and model instructions](powerbi/README.md).
-
-The interactive report canvas and final `.pbix` file still need to be assembled and saved in Power BI Desktop. The GitHub Actions database is temporary, so Power BI connects to a locally prepared `retail_sales` database.
-
-## Run locally (optional)
-
-Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL account.
-
-1. Run `01_schema_and_data.sql` to create and populate the starter database.
+1. Run `01_schema_and_data.sql`.
 2. Run `02_analysis_queries.sql`.
-3. Run `03_data_integrity_and_indexes.sql`, then `tests/phase_1_validation.sql`.
+3. Run `03_data_integrity_and_indexes.sql`.
 4. Run `04_enterprise_schema.sql`.
-5. Install dependencies: `python -m pip install -r requirements.txt`.
-6. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE`, then run `python scripts/generate_data.py`.
-7. Run `tests/phase_2_validation.sql`.
-8. Run `05_advanced_sales_analytics.sql`, then `tests/phase_3_validation.sql`.
-9. Run `06_customer_intelligence.sql`, then `tests/phase_4_validation.sql`.
+5. Install the Python dependency: `python -m pip install -r requirements.txt`.
+6. Set the MySQL connection variables (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` and `MYSQL_DATABASE`) and run `python scripts/generate_data.py`.
+7. Run `05_advanced_sales_analytics.sql`.
+8. Run `06_customer_intelligence.sql`.
 
-**Important:** `01_schema_and_data.sql` contains `DROP TABLE IF EXISTS` statements. Re-running it recreates the four starter tables and deletes their current contents. Run it only when you intend to reset the starter dataset.
+There are validation scripts in the `tests/` folder for the different phases. GitHub Actions also builds the database in a temporary MySQL 8.0 environment and runs the checks there. That CI database is separate from my local MySQL database.
 
-## Engineering principles and limitations
+**Please be careful with the first SQL file:** `01_schema_and_data.sql` contains `DROP TABLE IF EXISTS` statements for the original four tables. Run it only when setting up or intentionally resetting the starter database.
 
-- Keep schema setup, analysis queries, data generation, and validation separate.
-- Prefer constraints for rules the database should enforce.
-- Add indexes based on measured query patterns rather than indexing every column.
-- Use deterministic synthetic data for reproducible results.
-- This is a portfolio project, not a live retailer integration.
-- The payment model currently stores one payment record per order; partial and multiple captures are future extensions.
-- Inventory is modelled at store/product level, with opening stock and sale movements in the current generated scenario.
+## A few things to keep in mind
 
-## Roadmap
+- The project uses generated data, so the results are for demonstration and practice.
+- Net sales are calculated as gross sales minus discounts. Gross profit is net sales minus product cost.
+- Cancelled orders are excluded from the sales-performance analysis.
+- Accepted return metrics include returns marked `Approved` or `Refunded`.
+- The RFM reference date is based on the latest eligible order in the dataset, which keeps the results consistent between runs.
+- The payment model currently has one payment record per order. More complicated payment cases can be added later.
 
-- [x] Starter relational schema and sales-analysis queries
-- [x] Phase 1 data integrity constraints, indexes, and validation
-- [x] Phase 2 enterprise schema and synthetic dataset
-- [x] Repeatable Python data generation and MySQL CI
-- [x] Phase 3 analytical views, CTEs, and window-function queries validated in CI
-- [x] Phase 4 RFM segmentation, cohort retention, and inactivity-risk views added
-- [x] Confirm corrected Phase 4 RFM directionality checks pass in GitHub Actions
-- [ ] Raw-data staging and cleaning workflow
-- [ ] RFM customer segmentation and cohort retention analysis
-- [ ] Deeper inventory replenishment and supplier analytics
-- [ ] Stored procedures and triggers with tests
-- [ ] Query-plan inspection and performance comparison
-- [ ] Business insights report and ER diagram
-- [x] Prepare Power BI query, DAX, date model, theme, and report-spec assets
-- [ ] Assemble and save the interactive Power BI dashboard (.pbix)
+## What's next
 
-## Author
+- Finish the Power BI report and save the `.pbix` file.
+- Add more inventory and supplier analysis.
+- Work on stored procedures and triggers.
+- Look at query execution plans and performance.
+- Put together a short report on the main findings.
 
-**Sneha Choudhuri**
+---
+
+Made by **Sneha Choudhuri**.
