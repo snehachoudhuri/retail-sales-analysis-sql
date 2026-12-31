@@ -220,7 +220,7 @@ Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL a
 - [x] Repeatable Python data generation and MySQL CI
 - [x] Phase 3 analytical views, CTEs, and window-function queries validated in CI
 - [x] Phase 4 RFM segmentation, cohort retention, and inactivity-risk views added
-- [ ] Confirm Phase 4 GitHub Actions run passes
+- [x] Phase 4 GitHub Actions execution and validation passed
 - [ ] Raw-data staging and cleaning workflow
 - [ ] RFM customer segmentation and cohort retention analysis
 - [ ] Deeper inventory replenishment and supplier analytics
