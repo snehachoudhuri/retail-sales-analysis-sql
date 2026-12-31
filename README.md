@@ -176,7 +176,7 @@ The CI database is temporary and isolated. It does not connect to or modify a de
 | `v_customer_purchase_intervals` | Days between successive non-cancelled purchases |
 | `v_customer_inactivity_risk` | Explainable rule-based inactivity bands and reasons |
 
-**RFM method:** Recency is days since the latest eligible purchase; Frequency is the count of non-cancelled orders; Monetary is historical net sales after line discounts. Each measure is assigned a 1–5 quintile score, with 5 representing the strongest result (for Recency, fewer days is better). Customer labels include Champions, Loyal Customers, New Customers, Potential Loyalists, At Risk, Hibernating, Promising, Needs Attention, and Never Purchased.
+**RFM method:** Recency is days since the latest eligible purchase; Frequency is the count of non-cancelled orders; Monetary is historical net sales after line discounts. Each measure is assigned a 1–5 quintile score using the inverted `6 - NTILE(5)` bucket number, so 5 consistently represents the strongest result (for Recency, fewer days is better). Customer labels include Champions, Loyal Customers, New Customers, Potential Loyalists, At Risk, Hibernating, Promising, Needs Attention, and Never Purchased.
 
 **Reproducibility:** The RFM as-of date is one day after the latest non-cancelled order in the dataset. This makes the synthetic analysis stable across CI runs and avoids silently changing scores with the machine's clock.
 
@@ -184,7 +184,7 @@ The CI database is temporary and isolated. It does not connect to or modify a de
 
 **Inactivity risk limitation:** The High/Medium/Low bands are transparent business rules based on days since last purchase and prior order count. They are not a statistical churn prediction model and should not be interpreted as a probability of churn.
 
-`tests/phase_4_validation.sql` checks RFM score ranges and customer coverage, known segment labels, cohort month-zero baselines, retention bounds, repeat-purchase interval counts, inactivity-risk coverage, and segment-summary reconciliation.
+`tests/phase_4_validation.sql` checks RFM score ranges, customer coverage, and score direction (score 5 must correspond to stronger Recency, Frequency, and Monetary values), known segment labels, cohort month-zero baselines, retention bounds, repeat-purchase interval counts, inactivity-risk coverage, and segment-summary reconciliation.
 
 ## Run locally (optional)
 
@@ -220,7 +220,7 @@ Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL a
 - [x] Repeatable Python data generation and MySQL CI
 - [x] Phase 3 analytical views, CTEs, and window-function queries validated in CI
 - [x] Phase 4 RFM segmentation, cohort retention, and inactivity-risk views added
-- [x] Phase 4 GitHub Actions execution and validation passed
+- [ ] Confirm corrected Phase 4 RFM directionality checks pass in GitHub Actions
 - [ ] Raw-data staging and cleaning workflow
 - [ ] RFM customer segmentation and cohort retention analysis
 - [ ] Deeper inventory replenishment and supplier analytics
