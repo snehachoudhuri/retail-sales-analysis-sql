@@ -109,3 +109,13 @@ jobs:
         env:
           MYSQL_PWD: retailiq_ci_root
         run: mysql --protocol=TCP -h 127.0.0.1 -uroot < tests/phase_3_validation.sql
+
+      - name: Build Phase 4 customer-intelligence views and execute analyses
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot < 06_customer_intelligence.sql
+
+      - name: Validate Phase 4 customer-intelligence outputs
+        env:
+          MYSQL_PWD: retailiq_ci_root
+        run: mysql --protocol=TCP -h 127.0.0.1 -uroot < tests/phase_4_validation.sql
