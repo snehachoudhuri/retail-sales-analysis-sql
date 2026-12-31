@@ -188,7 +188,7 @@ The CI database is temporary and isolated. It does not connect to or modify a de
 
 ### 6. Power BI dashboard source kit
 
-The `powerbi/` directory contains 15 Power Query M sources, a DAX measure library, a date-table definition, a visual theme, and a four-page report blueprint. See [Power BI setup and model instructions](powerbi/README.md).
+The `powerbi/` directory contains 16 Power Query M sources, a DAX measure library, a date-table definition, a visual theme, and a four-page report blueprint. See [Power BI setup and model instructions](powerbi/README.md).
 
 The interactive report canvas and final `.pbix` file still need to be assembled and saved in Power BI Desktop. The GitHub Actions database is temporary, so Power BI connects to a locally prepared `retail_sales` database.
 
@@ -226,7 +226,7 @@ Prerequisites: MySQL Server 8.0.16+, Python 3.11+, and access to a local MySQL a
 - [x] Repeatable Python data generation and MySQL CI
 - [x] Phase 3 analytical views, CTEs, and window-function queries validated in CI
 - [x] Phase 4 RFM segmentation, cohort retention, and inactivity-risk views added
-- [ ] Confirm corrected Phase 4 RFM directionality checks pass in GitHub Actions
+- [x] Confirm corrected Phase 4 RFM directionality checks pass in GitHub Actions
 - [ ] Raw-data staging and cleaning workflow
 - [ ] RFM customer segmentation and cohort retention analysis
 - [ ] Deeper inventory replenishment and supplier analytics
